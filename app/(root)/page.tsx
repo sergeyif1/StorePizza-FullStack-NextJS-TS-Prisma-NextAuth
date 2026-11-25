@@ -3,21 +3,20 @@ import {
   Title,
   TopBar,
   Filters,
+  Stories,
 } from "@/shared/components/shared/index";
 import { ProductsGroupList } from "@/shared/components/shared/products-group-list";
-import { prisma } from "@/prisma/prisma-client";
+import { Suspense } from "react";
+import { findPizzas, GetSearchParams } from "@/shared/lib/find-pizzas";
 
-export default async function Home() {
-  const categories = await prisma.category.findMany({
-    include: {
-      products: {
-        include: {
-          ingredients: true,
-          items: true,
-        },
-      },
-    },
-  });
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<GetSearchParams>;
+}) {
+  const params = await searchParams;
+
+  const categories = await findPizzas(params);
 
   return (
     <>
@@ -27,15 +26,19 @@ export default async function Home() {
 
       <TopBar
         categories={categories.filter(
-          (category) => category.products.length > 0
+          (category) => category.products.length > 0,
         )}
       />
+
+      <Stories />
 
       <Container className="mt-10 pb-14">
         <div className="flex gap-[80px]">
           {/*Фильтрация */}
           <div className="w-[250px]">
-            <Filters />
+            <Suspense>
+              <Filters />
+            </Suspense>
           </div>
 
           {/*Список товаров*/}
@@ -50,7 +53,7 @@ export default async function Home() {
                       title={category.name}
                       items={category.products}
                     />
-                  )
+                  ),
               )}
             </div>
           </div>
